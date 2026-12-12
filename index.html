@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="versiculos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Versículo em imagem · ACF</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0e1424; --panel:#161d33; --field:#1d2644; --line:#2c3862;
+  --tx:#eef1fa; --mut:#9aa6c7; --acc:#f2c14e; --acc-tx:#1b1403;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--tx);
+  font:16px/1.45 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  padding:16px 16px 40px;
+}
+.wrap{max-width:1000px;margin:0 auto}
+header{margin:4px 0 18px}
+h1{font-size:1.35rem;margin:0;font-weight:700}
+header p{margin:2px 0 0;color:var(--mut);font-size:.92rem}
+.grid{display:grid;gap:18px}
+@media(min-width:820px){.grid{grid-template-columns:minmax(0,480px) minmax(0,1fr);align-items:start}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+#cv{display:block;width:100%;height:auto;aspect-ratio:1/1;border-radius:8px;background:#000}
+.actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+button,.btn{
+  font:inherit;font-weight:600;border-radius:10px;border:1px solid var(--line);
+  background:var(--field);color:var(--tx);padding:12px 16px;cursor:pointer;min-height:46px;
+}
+button.primary{background:var(--acc);color:var(--acc-tx);border-color:var(--acc);flex:1 1 160px}
+button:hover{filter:brightness(1.08)}
+:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:14px}
+label{display:block;font-size:.88rem;color:var(--mut);margin-bottom:5px}
+select,input[type=text]{
+  width:100%;font:inherit;color:var(--tx);background:var(--field);
+  border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px;
+}
+.row{display:grid;gap:10px}
+.row.three{grid-template-columns:1fr 1fr 1fr}
+.ref{display:flex;gap:8px}
+.ref button{flex:none}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:44px;height:44px;border-radius:50%;padding:0;border:2px solid transparent;min-height:0}
+.sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
+.sw.custom{background:conic-gradient(#f43f5e,#f59e0b,#10b981,#3b82f6,#8b5cf6,#f43f5e)}
+.custom-row{display:none;gap:10px;align-items:center}
+.custom-row.on{display:flex}
+.custom-row input[type=color]{width:56px;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:3px}
+.seg{display:flex;gap:8px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-tx);border-color:var(--acc)}
+.seg button{flex:1}
+#status{font-size:.85rem;color:var(--mut);min-height:1.3em}
+#warn{font-size:.88rem;color:#ffb4a8;min-height:1.3em}
+.imp{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.imp input{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Versículo em imagem</h1>
+    <p>Bíblia Almeida Corrigida Fiel (ACF)</p>
+  </header>
+
+  <div class="grid">
+    <section class="stage" aria-label="Pré-visualização">
+      <canvas id="cv" width="1080" height="1080" role="img" aria-label="Imagem do versículo"></canvas>
+      <div class="actions">
+        <button class="primary" id="dl" type="button">Baixar imagem</button>
+        <button id="share" type="button" hidden>Compartilhar</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Escolha do versículo">
+      <div>
+        <label for="ref">Buscar por referência (ex.: Jo 3:16 ou Salmos 23:1-3)</label>
+        <div class="ref">
+          <input type="text" id="ref" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Jo 3:16">
+          <button id="go" type="button">Ir</button>
+        </div>
+      </div>
+
+      <div>
+        <label for="book">Livro</label>
+        <select id="book"></select>
+      </div>
+
+      <div class="row three">
+        <div><label for="chap">Capítulo</label><select id="chap"></select></div>
+        <div><label for="v1">Versículo</label><select id="v1"></select></div>
+        <div><label for="v2">Até</label><select id="v2"></select></div>
+      </div>
+
+      <div>
+        <label>Cor de fundo</label>
+        <div class="swatches" id="sws"></div>
+        <div class="custom-row" id="customRow">
+          <input type="color" id="c1" value="#0f4c81" aria-label="Cor inicial">
+          <input type="color" id="c2" value="#7c3aed" aria-label="Cor final">
+        </div>
+      </div>
+
+      <div>
+        <label>Tipo de letra</label>
+        <div class="seg">
+          <button type="button" id="fSans" aria-pressed="true">Sem serifa</button>
+          <button type="button" id="fSerif" aria-pressed="false">Com serifa</button>
+        </div>
+      </div>
+
+      <div id="warn" role="status"></div>
+      <div class="imp">
+        <label class="btn" for="file" style="margin:0">Importar acf.json</label>
+        <input type="file" id="file" accept=".json,application/json">
+        <span id="status" role="status"></span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+// nome, abreviação da API, nº de capítulos
+const BOOKS=[
+["Gênesis","gn",50],["Êxodo","ex",40],["Levítico","lv",27],["Números","nm",36],["Deuteronômio","dt",34],
+["Josué","js",24],["Juízes","jz",21],["Rute","rt",4],["1 Samuel","1sm",31],["2 Samuel","2sm",24],
+["1 Reis","1rs",22],["2 Reis","2rs",25],["1 Crônicas","1cr",29],["2 Crônicas","2cr",36],["Esdras","ed",10],
+["Neemias","ne",13],["Ester","et",10],["Jó","job",42],["Salmos","sl",150],["Provérbios","pv",31],
+["Eclesiastes","ec",12],["Cantares","ct",8],["Isaías","is",66],["Jeremias","jr",52],["Lamentações","lm",5],
+["Ezequiel","ez",48],["Daniel","dn",12],["Oseias","os",14],["Joel","jl",3],["Amós","am",9],
+["Obadias","ob",1],["Jonas","jn",4],["Miqueias","mq",7],["Naum","na",3],["Habacuque","hc",3],
+["Sofonias","sf",3],["Ageu","ag",2],["Zacarias","zc",14],["Malaquias","ml",4],
+["Mateus","mt",28],["Marcos","mc",16],["Lucas","lc",24],["João","jo",21],["Atos","atos",28],
+["Romanos","rm",16],["1 Coríntios","1co",16],["2 Coríntios","2co",13],["Gálatas","gl",6],["Efésios","ef",6],
+["Filipenses","fp",4],["Colossenses","cl",4],["1 Tessalonicenses","1ts",5],["2 Tessalonicenses","2ts",3],
+["1 Timóteo","1tm",6],["2 Timóteo","2tm",4],["Tito","tt",3],["Filemom","fm",1],["Hebreus","hb",13],
+["Tiago","tg",5],["1 Pedro","1pe",5],["2 Pedro","2pe",3],["1 João","1jo",5],["2 João","2jo",1],
+["3 João","3jo",1],["Judas","jd",1],["Apocalipse","ap",22]
+];
+
+const THEMES=[
+ {n:"Noite",   c:["#0b1736","#1d4e89"],           t:"#ffffff"},
+ {n:"Oceano",  c:["#0f4c81","#1b8a9a"],           t:"#ffffff"},
+ {n:"Floresta",c:["#0f3d3a","#4d6b1f"],           t:"#ffffff"},
+ {n:"Brasa",   c:["#8a2c0d","#c2680c"],           t:"#ffffff"},
+ {n:"Uva",     c:["#3b1280","#b3195f"],           t:"#ffffff"},
+ {n:"Grafite", c:["#111827","#3f4b5e"],           t:"#ffffff"},
+ {n:"Areia",   c:["#fdf0c4","#f6c9dc"],           t:"#3a1d0a"},
+ {n:"Névoa",   c:["#d9eefc","#d4cbfa"],           t:"#1c1a4a"}
+];
+
+const $=id=>document.getElementById(id);
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const cleanV=s=>String(s).replace(/[{}]/g,"").replace(/\s+/g," ").trim();
+
+let bible=null;            // 66 livros -> capítulos -> versículos
+const apiCache={};
+let state={book:42,chap:3,v1:16,v2:16,theme:0,custom:false,font:"sans"};
+let verses=[];
+let token=0;
+
+/* ---------- armazenamento local (IndexedDB) ---------- */
+function idb(){return new Promise((res,rej)=>{
+  const r=indexedDB.open("acf-app",1);
+  r.onupgradeneeded=()=>r.result.createObjectStore("kv");
+  r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
+});}
+async function idbGet(k){const d=await idb();return new Promise((res,rej)=>{
+  const q=d.transaction("kv").objectStore("kv").get(k);
+  q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error);});}
+async function idbSet(k,v){const d=await idb();return new Promise((res,rej)=>{
+  const q=d.transaction("kv","readwrite").objectStore("kv").put(v,k);
+  q.onsuccess=()=>res(); q.onerror=()=>rej(q.error);});}
+
+/* ---------- carregar a Bíblia ---------- */
+function parseBible(text){
+  const data=JSON.parse(text.replace(/^\uFEFF/,""));
+  if(!Array.isArray(data)||data.length!==66) throw new Error("formato");
+  return data.map(b=>{
+    if(!Array.isArray(b.chapters)) throw new Error("formato");
+    return b.chapters.map(ch=>ch.map(cleanV));
+  });
+}
+function status(t){$("status").textContent=t}
+
+async function loadBible(){
+  status("Carregando a Bíblia ACF…");
+  try{const c=await idbGet("acf"); if(c&&c.length===66){bible=c; return done("Bíblia ACF completa salva neste aparelho (funciona offline).");}}catch(e){}
+  const urls=["acf.json","https://raw.githubusercontent.com/thiagobodruk/biblia/master/json/acf.json"];
+  for(const u of urls){
+    try{
+      const r=await fetch(u); if(!r.ok) continue;
+      bible=parseBible(await r.text());
+      try{await idbSet("acf",bible)}catch(e){}
+      return done("Bíblia ACF completa carregada e salva para uso offline.");
+    }catch(e){}
+  }
+  status("Usando busca online por capítulo. Para funcionar offline, importe o acf.json.");
+  refreshVerses();
+}
+function done(msg){status(msg); refreshVerses();}
+
+async function getChapter(b,c){
+  if(bible) return bible[b][c-1]||[];
+  const key=b+"_"+c;
+  if(apiCache[key]) return apiCache[key];
+  const r=await fetch("https://www.abibliadigital.com.br/api/verses/acf/"+BOOKS[b][1]+"/"+c);
+  if(!r.ok) throw new Error("api");
+  const j=await r.json();
+  const arr=j.verses.map(v=>cleanV(v.text));
+  apiCache[key]=arr; return arr;
+}
+
+/* ---------- seletores ---------- */
+function fillBooks(){
+  const sel=$("book");
+  const g1=document.createElement("optgroup"); g1.label="Antigo Testamento";
+  const g2=document.createElement("optgroup"); g2.label="Novo Testamento";
+  BOOKS.forEach((b,i)=>{
+    const o=document.createElement("option"); o.value=i; o.textContent=b[0];
+    (i<39?g1:g2).appendChild(o);
+  });
+  sel.append(g1,g2); sel.value=state.book;
+}
+function fillChapters(){
+  const n=BOOKS[state.book][2], sel=$("chap"); sel.innerHTML="";
+  for(let i=1;i<=n;i++){const o=document.createElement("option");o.value=i;o.textContent=i;sel.appendChild(o);}
+  if(state.chap>n) state.chap=1;
+  sel.value=state.chap;
+}
+function fillVerseSelects(n){
+  const a=$("v1"), b=$("v2"); a.innerHTML=""; b.innerHTML="";
+  for(let i=1;i<=n;i++){
+    const o=document.createElement("option");o.value=i;o.textContent=i;a.appendChild(o);
+    const p=document.createElement("option");p.value=i;p.textContent=i;b.appendChild(p);
+  }
+  if(state.v1>n) state.v1=1;
+  if(state.v2>n||state.v2<state.v1) state.v2=state.v1;
+  a.value=state.v1; b.value=state.v2;
+}
+async function refreshVerses(){
+  const my=++token;
+  try{
+    const arr=await getChapter(state.book,state.chap);
+    if(my!==token) return;
+    verses=arr;
+    fillVerseSelects(arr.length||1);
+    $("warn").textContent="";
+    render();
+  }catch(e){
+    if(my!==token) return;
+    verses=[];
+    $("warn").textContent="Não consegui buscar o texto. Verifique a internet ou importe o acf.json.";
+    drawPlaceholder();
+  }
+}
+
+/* ---------- desenho da imagem ---------- */
+function theme(){
+  if(state.custom){
+    const c1=$("c1").value, c2=$("c2").value;
+    const lum=h=>{const n=parseInt(h.slice(1),16);const r=n>>16&255,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)/255;};
+    const l=(lum(c1)+lum(c2))/2;
+    return {c:[c1,c2], t:l>0.62?"#1b1b1b":"#ffffff"};
+  }
+  return THEMES[state.theme];
+}
+function fontFamily(){
+  return state.font==="serif"
+    ? 'Georgia,"Times New Roman",serif'
+    : '"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
+}
+function wrap(x,text,maxW){
+  const words=text.split(" "), lines=[]; let cur="";
+  for(const w of words){
+    const t=cur?cur+" "+w:w;
+    if(x.measureText(t).width<=maxW||!cur) cur=t; else {lines.push(cur);cur=w;}
+  }
+  if(cur) lines.push(cur);
+  return lines;
+}
+function paintBg(x,S){
+  const th=theme();
+  const g=x.createLinearGradient(0,0,S,S);
+  g.addColorStop(0,th.c[0]); g.addColorStop(1,th.c[1]);
+  x.fillStyle=g; x.fillRect(0,0,S,S);
+  return th;
+}
+function drawPlaceholder(){
+  const S=1080,cv=$("cv"),x=cv.getContext("2d"); cv.width=cv.height=S;
+  const th=paintBg(x,S);
+  x.fillStyle=th.t; x.textAlign="center"; x.textBaseline="middle";
+  x.font="600 48px "+fontFamily(); x.fillText("Escolha um versículo",S/2,S/2);
+}
+function render(){
+  const S=1080,cv=$("cv"),x=cv.getContext("2d"); cv.width=cv.height=S;
+  const th=paintBg(x,S);
+  const a=state.v1,b=Math.max(state.v1,state.v2);
+  const text="“"+verses.slice(a-1,b).join(" ")+"”";
+  const bk=BOOKS[state.book][0];
+  const ref=bk+" "+state.chap+":"+(a===b?a:a+"-"+b)+" · ACF";
+  const fam=fontFamily(), pad=120, maxW=S-pad*2, top=140, bottom=820;
+  let size=88, lines=[], fits=false;
+  for(;size>=30;size-=2){
+    x.font="600 "+size+"px "+fam;
+    lines=wrap(x,text,maxW);
+    if(lines.length*size*1.4<=bottom-top){fits=true;break;}
+  }
+  if(!fits) size=30;
+  const lh=size*1.4, block=lines.length*lh;
+  let y=top+((bottom-top)-block)/2+lh/2;
+  x.textAlign="center"; x.textBaseline="middle"; x.fillStyle=th.t;
+  const dark=th.t==="#ffffff";
+  x.shadowColor=dark?"rgba(0,0,0,.35)":"rgba(255,255,255,.35)";
+  x.shadowBlur=10; x.shadowOffsetY=2;
+  x.font="600 "+size+"px "+fam;
+  for(const l of lines){x.fillText(l,S/2,y); y+=lh;}
+  x.font="700 46px "+fam;
+  x.fillText(ref,S/2,905);
+  x.shadowColor="transparent";
+  $("warn").textContent=fits?"":"Texto muito longo para caber bem. Escolha menos versículos.";
+  cv.dataset.ref=ref;
+}
+
+/* ---------- ações ---------- */
+function fileName(){
+  const r=$("cv").dataset.ref||"versiculo";
+  return r.replace(/ · ACF/,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+          .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-acf.png";
+}
+function toBlob(){return new Promise(r=>$("cv").toBlob(r,"image/png"));}
+$("dl").onclick=async()=>{
+  const blob=await toBlob(); if(!blob) return;
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=fileName();
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+if(navigator.share){
+  $("share").hidden=false;
+  $("share").onclick=async()=>{
+    const blob=await toBlob(); if(!blob) return;
+    const f=new File([blob],fileName(),{type:"image/png"});
+    try{
+      if(navigator.canShare&&navigator.canShare({files:[f]})) await navigator.share({files:[f]});
+      else $("dl").click();
+    }catch(e){}
+  };
+}
+
+$("book").onchange=()=>{state.book=+$("book").value;state.chap=1;state.v1=state.v2=1;fillChapters();refreshVerses();};
+$("chap").onchange=()=>{state.chap=+$("chap").value;state.v1=state.v2=1;refreshVerses();};
+$("v1").onchange=()=>{
+  state.v1=+$("v1").value;
+  if(state.v2<state.v1){state.v2=state.v1;$("v2").value=state.v2;}
+  render();
+};
+$("v2").onchange=()=>{
+  state.v2=+$("v2").value;
+  if(state.v2<state.v1){state.v1=state.v2;$("v1").value=state.v1;}
+  render();
+};
+
+/* cores */
+function buildSwatches(){
+  const box=$("sws");
+  THEMES.forEach((t,i)=>{
+    const b=document.createElement("button");
+    b.type="button"; b.className="sw"; b.title=t.n; b.setAttribute("aria-label","Fundo "+t.n);
+    b.style.background="linear-gradient(135deg,"+t.c[0]+","+t.c[1]+")";
+    b.onclick=()=>{state.theme=i;state.custom=false;markSw();if(verses.length)render();else drawPlaceholder();};
+    box.appendChild(b);
+  });
+  const c=document.createElement("button");
+  c.type="button"; c.className="sw custom"; c.title="Personalizar"; c.setAttribute("aria-label","Personalizar cores");
+  c.onclick=()=>{state.custom=true;markSw();if(verses.length)render();else drawPlaceholder();};
+  box.appendChild(c);
+  markSw();
+}
+function markSw(){
+  const all=[...$("sws").children];
+  all.forEach((b,i)=>b.setAttribute("aria-pressed",String(state.custom?i===all.length-1:i===state.theme)));
+  $("customRow").classList.toggle("on",state.custom);
+}
+["c1","c2"].forEach(id=>$(id).oninput=()=>{if(state.custom&&verses.length)render();});
+
+/* fonte */
+function setFont(f){
+  state.font=f;
+  $("fSans").setAttribute("aria-pressed",String(f==="sans"));
+  $("fSerif").setAttribute("aria-pressed",String(f==="serif"));
+  if(verses.length)render();else drawPlaceholder();
+}
+$("fSans").onclick=()=>setFont("sans");
+$("fSerif").onclick=()=>setFont("serif");
+
+/* busca por referência */
+function findBook(q){
+  const n=norm(q); if(!n) return -1;
+  let i=BOOKS.findIndex(b=>b[1]===n); if(i>=0) return i;
+  i=BOOKS.findIndex(b=>norm(b[0])===n); if(i>=0) return i;
+  return BOOKS.findIndex(b=>norm(b[0]).startsWith(n));
+}
+async function goRef(){
+  const m=$("ref").value.trim().match(/^((?:[1-3]\s*)?[A-Za-zÀ-ÿ]+)\s*(\d+)(?:\s*[:.,]\s*(\d+)(?:\s*[-–]\s*(\d+))?)?$/);
+  if(!m){$("warn").textContent="Referência não reconhecida. Exemplo: Jo 3:16";return;}
+  const bi=findBook(m[1]);
+  if(bi<0){$("warn").textContent="Livro não encontrado: "+m[1];return;}
+  const ch=+m[2];
+  if(ch<1||ch>BOOKS[bi][2]){$("warn").textContent=BOOKS[bi][0]+" tem "+BOOKS[bi][2]+" capítulos.";return;}
+  state.book=bi; state.chap=ch;
+  state.v1=m[3]?+m[3]:1; state.v2=m[4]?+m[4]:(m[3]?state.v1:1);
+  $("book").value=bi; fillChapters(); $("chap").value=ch;
+  await refreshVerses();
+}
+$("go").onclick=goRef;
+$("ref").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();goRef();}});
+
+/* importação manual */
+$("file").onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    bible=parseBible(await f.text());
+    try{await idbSet("acf",bible)}catch(err){}
+    status("Bíblia ACF importada e salva neste aparelho.");
+    refreshVerses();
+  }catch(err){
+    $("warn").textContent="Arquivo inválido. Use um acf.json com os 66 livros.";
+  }
+  e.target.value="";
+};
+
+/* início */
+fillBooks(); fillChapters(); buildSwatches(); drawPlaceholder();
+loadBible();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>
+</body>
+</html>
